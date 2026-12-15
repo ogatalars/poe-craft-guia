@@ -52,22 +52,34 @@ def clean(text):
     return MARKUP.sub(r"\1", text or "")
 
 
-def trim_mods(mods):
-    """Só mods que podem cair num item (prefixo/sufixo com algum peso > 0)."""
+LICHES = ("Amanamu", "Kurgal", "Ulaman")
+
+
+def lich_of(mod):
+    return next((l for l in LICHES if l in mod["name"]), "")
+
+
+def trim_mods(mods, domain="item"):
+    """Só mods que podem cair num item (prefixo/sufixo com algum peso > 0).
+
+    domain="desecrated" pega os mods de Abyss do PoE 2, que só entram pelos ossos abissais."""
     out = {}
     for mid, m in mods.items():
-        if m["domain"] != "item" or m["generation_type"] not in ("prefix", "suffix"):
+        if m["domain"] != domain or m["generation_type"] not in ("prefix", "suffix"):
             continue
         if not any(w["weight"] > 0 for w in m["spawn_weights"]):
             continue
         out[mid] = {
-            "type": m["type"],
+            # Tipo separado do mod normal: o de Abyss não sai em Exaltada nem Chaos.
+            "type": f"Abyss:{m['type']}" if domain == "desecrated" else m["type"],
             "gen": m["generation_type"],
             "lvl": m["required_level"],
             "text": clean(m.get("text")),
             "tags": m["implicit_tags"],
             "weights": [[w["tag"], w["weight"]] for w in m["spawn_weights"]],
         }
+        if domain == "desecrated":
+            out[mid]["des"] = lich_of(m) or "Abyss"
     return out
 
 
@@ -123,13 +135,14 @@ def build_poe1():
 
 
 def build_poe2():
-    mods = trim_mods(fetch("poe2", "mods"))
+    raw = fetch("poe2", "mods")
+    mods = trim_mods(raw)
     types = {m["type"] for m in mods.values()}
     missing = {t for ts in POE2_ESSENCES.values() for t in ts} - types
     if missing:
         print(f"aviso: tipos de essência do PoE 2 sem mod nos dados: {sorted(missing)}", file=sys.stderr)
     return {
-        "mods": mods,
+        "mods": mods | trim_mods(raw, "desecrated"),
         "bases": trim_bases(fetch("poe2", "base_items"), CLASSES["poe2"]),
         "essences": [{"name": f"Essence of {fam}", "types": [t for t in ts if t in types]}
                      for fam, ts in POE2_ESSENCES.items()],

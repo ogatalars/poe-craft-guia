@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { modsForBase, recipe, presetTargets, simulate, norm } from "../site/engine.js";
+import { modsForBase, recipe, presetTargets, simulate, addChance, norm } from "../site/engine.js";
 
 const load = (g) => JSON.parse(readFileSync(new URL(`../site/data/${g}/data.json`, import.meta.url)));
 const p1 = load("poe1"), p2 = load("poe2");
@@ -53,4 +53,44 @@ test("montante do PoE 2: atalho de dano escolhe mods e a receita tem essência o
 test("busca em PT ignora acento", () => {
   assert.equal(norm("Anél de FERRO"), "anel de ferro");
   assert.ok(p1.bases.some((b) => b.name_pt && norm(b.name_pt) === "anel de ferro"));
+});
+
+const ring2 = () => p2.bases.find((b) => b.cls === "Ring");
+
+test("PoE 2: anel oferece mods de Abyss, separados dos normais e fora dos atalhos", () => {
+  const groups = modsForBase(p2.mods, ring2(), 82);
+  const abyss = groups.filter((g) => g.des);
+  assert.ok(abyss.length > 0);
+  assert.ok(abyss.every((g) => g.type.startsWith("Abyss:")));
+  for (const k of ["vida", "resist"]) assert.ok(presetTargets(groups, k).every((t) => !t.startsWith("Abyss:")));
+});
+
+test("PoE 2: mod de Abyss nunca sai de Exaltada", () => {
+  const groups = modsForBase(p2.mods, ring2(), 82);
+  const abyss = groups.filter((g) => g.des).map((g) => g.type);
+  assert.equal(addChance(groups, [], abyss), 0);
+});
+
+test("PoE 2: receita com mod de Abyss usa Collarbone e revela no Well of Souls", () => {
+  const groups = modsForBase(p2.mods, ring2(), 82);
+  const a = groups.find((g) => g.des && g.gen === "suffix");
+  const r = recipe("poe2", p2, ring2(), 82, ["FireResistance", a.type]);
+  assert.ok(!r.error, r.error);
+  const titles = r.options[0].steps.map((s) => s.title).join(" | ");
+  assert.match(titles, /Preserved Collarbone com Omen of Dextral Necromancy/);
+  const reveal = r.options[0].steps.find((s) => s.title === "Revelar no Well of Souls");
+  assert.ok(reveal.p > 0 && reveal.p <= 1);
+});
+
+test("PoE 2: 2 mods de Abyss dá erro", () => {
+  const groups = modsForBase(p2.mods, ring2(), 82);
+  const two = groups.filter((g) => g.des).slice(0, 2).map((g) => g.type);
+  assert.match(recipe("poe2", p2, ring2(), 82, two).error, /1 mod de Abyss/);
+});
+
+test("PoE 2: 3 resistências (todas sufixo) usam o omen Dextral na Exaltada", () => {
+  const r = recipe("poe2", p2, ring2(), 82, ["FireResistance", "ColdResistance", "LightningResistance"]);
+  const ex = r.options[0].steps.filter((s) => /Exalted Orb/.test(s.title));
+  assert.ok(ex.length);
+  assert.ok(ex.some((s) => s.title.includes("Dextral Exaltation")));
 });

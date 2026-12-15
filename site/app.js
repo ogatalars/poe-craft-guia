@@ -54,7 +54,7 @@ function renderMods() {
     const list = st.groups.filter((g) => g.gen === gen);
     $(gen).innerHTML = list.length ? list.map((g) => `
       <label class="mod"><input type="checkbox" value="${esc(g.type)}" ${st.targets.has(g.type) ? "checked" : ""}>
-        <span>${esc(g.best.text).replace(/\n/g, "<br>")}<small>tier máx. pede ilvl ${g.best.lvl} · sai em ${pct(g.topShare)} das vezes que o mod vem</small></span>
+        <span>${esc(g.best.text).replace(/\n/g, "<br>")}${g.des ? ` <em class="abyss">Abyss · ${esc(g.des)}</em>` : ""}<small>tier máx. pede ilvl ${g.best.lvl} · sai em ${pct(g.topShare)} das vezes que o mod vem</small></span>
       </label>`).join("") : "<p>Nenhum mod para esta base.</p>";
   }
   renderRecipe();
@@ -77,7 +77,8 @@ function renderRecipe() {
 
 function renderPreview(sel, crafted) {
   const text = (g) => (g.type === crafted ? st.data.bench[g.type].text : g.best.text);
-  const line = (g) => `<li class="${g.type === crafted ? "crafted" : ""}">${esc(text(g)).replace(/\n/g, "<br>")}${g.type === crafted ? " <small>(craftado)</small>" : ""}</li>`;
+  const tag = (g) => (g.type === crafted ? " <small>(craftado)</small>" : g.des ? ` <small>(Abyss · ${esc(g.des)})</small>` : "");
+  const line = (g) => `<li class="${g.type === crafted ? "crafted" : g.des ? "abyss" : ""}">${esc(text(g)).replace(/\n/g, "<br>")}${tag(g)}</li>`;
   const byGen = (gen) => sel.filter((g) => g.gen === gen).map(line).join("");
   $("preview").innerHTML = `
     <div class="tt-head"><span>${esc(st.base.name_pt ?? st.base.name)}</span><small>${esc(st.base.cls)}</small></div>
