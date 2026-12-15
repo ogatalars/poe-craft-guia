@@ -15,7 +15,8 @@ async function setGame(game) {
   $("q").placeholder = game === "poe1" ? "ex.: Anel de Ferro, Jade Hatchet" : "ex.: Dread Longsword, Iron Ring";
   $("mods").hidden = $("recipe").hidden = true;
   $("results").innerHTML = "<li>Carregando dados…</li>";
-  cache[game] ??= await fetch(`data/${game}/data.json`).then((r) => r.json());
+  // no-cache: revalida com o servidor, para não juntar dados velhos do navegador com código novo.
+  cache[game] ??= await fetch(`data/${game}/data.json`, { cache: "no-cache" }).then((r) => r.json());
   st.data = cache[game];
   $("updated").textContent = st.data.updated ?? "—";
   search();
@@ -38,7 +39,7 @@ function pickBase(base) {
   st.ilvl = st.game === "poe1" ? 86 : 82;
   st.targets.clear();
   $("base-name").textContent = base.name_pt ?? base.name;
-  $("base-cls").textContent = [base.cls, base.name_pt && base.name, ...base.implicits].filter(Boolean).join(" · ");
+  $("base-cls").textContent = [base.cls, base.name_pt && base.name, ...(base.implicits ?? [])].filter(Boolean).join(" · ");
   $("ilvl").value = st.ilvl;
   $("mods").hidden = false;
   renderMods();
@@ -83,7 +84,7 @@ function renderPreview(sel, crafted) {
   $("preview").innerHTML = `
     <div class="tt-head"><span>${esc(st.base.name_pt ?? st.base.name)}</span><small>${esc(st.base.cls)}</small></div>
     <p class="tt-meta">Item level: <b>${st.ilvl}</b></p>
-    ${st.base.implicits.length ? `<ul class="tt-mods tt-implicit">${st.base.implicits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
+    ${st.base.implicits?.length ? `<ul class="tt-mods tt-implicit">${st.base.implicits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     <ul class="tt-mods">${byGen("prefix")}${byGen("suffix")}</ul>`;
 }
 
