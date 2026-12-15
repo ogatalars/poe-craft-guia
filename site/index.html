@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia de Craft — Path of Exile 1 e 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Guia de Craft</h1>
+  <p class="sub">Escolha a base, marque os mods que quer, receba a receita.</p>
+  <nav role="tablist">
+    <button role="tab" data-game="poe1" aria-selected="true">Path of Exile 1</button>
+    <button role="tab" data-game="poe2" aria-selected="false">Path of Exile 2</button>
+  </nav>
+</header>
+
+<main>
+  <section class="panel" id="pick">
+    <h2>1. Sua base</h2>
+    <label for="q" id="q-label">Nome da base (português ou inglês)</label>
+    <input id="q" type="search" autocomplete="off" placeholder="ex.: Anel de Ferro, Jade Hatchet">
+    <ul id="results"></ul>
+  </section>
+
+  <section class="panel" id="mods" hidden>
+    <div class="item-head"><span id="base-name"></span><small id="base-cls"></small></div>
+    <label class="ilvl">Item level <input id="ilvl" type="number" min="1" max="100"></label>
+    <h2>2. O que você quer</h2>
+    <div id="presets"></div>
+    <p id="count"></p>
+    <div class="cols">
+      <div><h3>Prefixos</h3><div id="prefix"></div></div>
+      <div><h3>Sufixos</h3><div id="suffix"></div></div>
+    </div>
+  </section>
+
+  <section class="panel" id="recipe" hidden>
+    <h2>3. Receita</h2>
+    <div id="out"></div>
+  </section>
+</main>
+
+<footer>
+  <p>Dados do jogo extraídos pelo <a href="https://github.com/repoe-fork/repoe-fork">RePoE</a>, atualizados em <span id="updated">—</span>.
+  As chances vêm de simulação com os pesos reais dos mods e contam qualquer tier do mod.
+  A tabela de essências do PoE 2 é manual e pode estar desatualizada.</p>
+  <p>Projeto de fã, sem relação com a Grinding Gear Games.</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
