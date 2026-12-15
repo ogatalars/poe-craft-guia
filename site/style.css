@@ -62,3 +62,4 @@ footer { max-width: 980px; margin: 0 auto; padding: 0 16px 32px; color: var(--di
 .note { color: var(--dim); font-size: .8rem; text-align: center; }
 .abyss, .tt-mods li.abyss { color: #c79bff; }
 em.abyss { font-style: normal; font-size: .75rem; border: 1px solid #5b3f80; padding: 0 4px; margin-left: 4px; }
+.tt-implicit { border-bottom: 1px solid #3b3220; padding-bottom: 8px; margin-bottom: 8px; }

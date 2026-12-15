@@ -78,8 +78,7 @@ test("PoE 2: receita com mod de Abyss usa Collarbone e revela no Well of Souls",
   assert.ok(!r.error, r.error);
   const titles = r.options[0].steps.map((s) => s.title).join(" | ");
   assert.match(titles, /Preserved Collarbone com Omen of Dextral Necromancy/);
-  const reveal = r.options[0].steps.find((s) => s.title === "Revelar no Well of Souls");
-  assert.ok(reveal.p > 0 && reveal.p <= 1);
+  assert.ok(r.options[0].steps.some((s) => s.title === "Revelar no Well of Souls"));
 });
 
 test("PoE 2: 2 mods de Abyss dá erro", () => {
@@ -93,4 +92,15 @@ test("PoE 2: 3 resistências (todas sufixo) usam o omen Dextral na Exaltada", ()
   const ex = r.options[0].steps.filter((s) => /Exalted Orb/.test(s.title));
   assert.ok(ex.length);
   assert.ok(ex.some((s) => s.title.includes("Dextral Exaltation")));
+});
+
+test("PoE 2 não mostra chance (os pesos dos dados são todos 1)", () => {
+  const r = recipe("poe2", p2, ring2(), 82, ["FireResistance", "ColdResistance"]);
+  assert.equal(r.noOdds, true);
+  assert.equal(r.options[0].p, null);
+  assert.ok(r.options[0].steps.every((s) => s.p === null));
+});
+
+test("bases trazem o implícito (Amber Amulet dá Strength nos dois jogos)", () => {
+  for (const d of [p1, p2]) assert.match(base(d, "Amber Amulet").implicits.join(), /Strength/);
 });

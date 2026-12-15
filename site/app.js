@@ -38,7 +38,7 @@ function pickBase(base) {
   st.ilvl = st.game === "poe1" ? 86 : 82;
   st.targets.clear();
   $("base-name").textContent = base.name_pt ?? base.name;
-  $("base-cls").textContent = `${base.cls}${base.name_pt ? ` · ${base.name}` : ""}`;
+  $("base-cls").textContent = [base.cls, base.name_pt && base.name, ...base.implicits].filter(Boolean).join(" · ");
   $("ilvl").value = st.ilvl;
   $("mods").hidden = false;
   renderMods();
@@ -54,7 +54,7 @@ function renderMods() {
     const list = st.groups.filter((g) => g.gen === gen);
     $(gen).innerHTML = list.length ? list.map((g) => `
       <label class="mod"><input type="checkbox" value="${esc(g.type)}" ${st.targets.has(g.type) ? "checked" : ""}>
-        <span>${esc(g.best.text).replace(/\n/g, "<br>")}${g.des ? ` <em class="abyss">Abyss · ${esc(g.des)}</em>` : ""}<small>tier máx. pede ilvl ${g.best.lvl} · sai em ${pct(g.topShare)} das vezes que o mod vem</small></span>
+        <span>${esc(g.best.text).replace(/\n/g, "<br>")}${g.des ? ` <em class="abyss">Abyss · ${esc(g.des)}</em>` : ""}<small>tier máx. pede ilvl ${g.best.lvl}${st.game === "poe1" ? ` · sai em ${pct(g.topShare)} das vezes que o mod vem` : ""}</small></span>
       </label>`).join("") : "<p>Nenhum mod para esta base.</p>";
   }
   renderRecipe();
@@ -70,7 +70,7 @@ function renderRecipe() {
   renderPreview(sel, r.error ? null : r.options[0].crafted);
   $("out").innerHTML = r.error ? `<p class="err">${esc(r.error)}</p>` : r.options.map((o, i) => `
     <div class="opt ${i === 0 ? "best" : ""}">
-      <h3>${i === 0 ? "Recomendado: " : "Alternativa: "}${esc(o.name)}<span class="p">${pct(o.p)} por tentativa · ${tries(o.p)}</span></h3>
+      <h3>${i === 0 ? "Recomendado: " : "Alternativa: "}${esc(o.name)}<span class="p">${o.p == null ? `chance desconhecida · <a href="https://www.craftofexile.com/?game=poe2" target="_blank" rel="noopener">confira no Craft of Exile</a>` : `${pct(o.p)} por tentativa · ${tries(o.p)}`}</span></h3>
       <ol>${o.steps.map((s) => `<li><b>${esc(s.title)}</b>${s.p != null && s.p < 1 ? ` <small>(${pct(s.p)})</small>` : ""}<span>${esc(s.detail)}</span></li>`).join("")}</ol>
     </div>`).join("");
 }
@@ -83,6 +83,7 @@ function renderPreview(sel, crafted) {
   $("preview").innerHTML = `
     <div class="tt-head"><span>${esc(st.base.name_pt ?? st.base.name)}</span><small>${esc(st.base.cls)}</small></div>
     <p class="tt-meta">Item level: <b>${st.ilvl}</b></p>
+    ${st.base.implicits.length ? `<ul class="tt-mods tt-implicit">${st.base.implicits.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
     <ul class="tt-mods">${byGen("prefix")}${byGen("suffix")}</ul>`;
 }
 

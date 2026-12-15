@@ -83,13 +83,15 @@ def trim_mods(mods, domain="item"):
     return out
 
 
-def trim_bases(bases, classes, pt=None):
+def trim_bases(bases, classes, raw_mods, pt=None):
     out = []
     for bid, b in bases.items():
         if b.get("release_state") != "released" or b["item_class"] not in classes:
             continue
         row = {"id": bid, "name": b["name"], "cls": b["item_class"], "tags": b["tags"],
-               "drop": b.get("drop_level", 1)}
+               "drop": b.get("drop_level", 1),
+               # Implícito: mod fixo da base (ex.: +Strength no Amber Amulet), aparece no item final.
+               "implicits": [clean(raw_mods[i].get("text")) for i in b["implicits"] if raw_mods.get(i, {}).get("text")]}
         if pt and bid in pt and pt[bid]["name"] != b["name"]:
             row["name_pt"] = pt[bid]["name"]
         out.append(row)
@@ -104,7 +106,7 @@ def build_poe1():
     raw_mods = fetch("poe1", "mods")
     data = {
         "mods": trim_mods(raw_mods),
-        "bases": trim_bases(fetch("poe1", "base_items"), CLASSES["poe1"], fetch("poe1", "Portuguese/base_items")),
+        "bases": trim_bases(fetch("poe1", "base_items"), CLASSES["poe1"], raw_mods, fetch("poe1", "Portuguese/base_items")),
     }
     data["essences"] = [
         {"name": e["name"], "lvl": e.get("item_level_restriction") or 1,
@@ -143,7 +145,7 @@ def build_poe2():
         print(f"aviso: tipos de essência do PoE 2 sem mod nos dados: {sorted(missing)}", file=sys.stderr)
     return {
         "mods": mods | trim_mods(raw, "desecrated"),
-        "bases": trim_bases(fetch("poe2", "base_items"), CLASSES["poe2"]),
+        "bases": trim_bases(fetch("poe2", "base_items"), CLASSES["poe2"], raw),
         "essences": [{"name": f"Essence of {fam}", "types": [t for t in ts if t in types]}
                      for fam, ts in POE2_ESSENCES.items()],
     }

@@ -107,11 +107,9 @@ function desecrate(groups, base, ilvl, a) {
   const omens = [`Omen of ${side} Necromancy`, lichOmen].filter(Boolean).join(" + ");
   return [
     { title: `${tier} ${bone} com ${omens}`, detail: `O osso adiciona um mod de Abyss escondido. ${omens.includes("+") ? "Os omens forçam o lado e o lich" : "O omen força o lado"}. Precisa de espaço livre de ${a.gen === "prefix" ? "prefixo" : "sufixo"}; o item só aceita 1 mod de Abyss.${tier === "Preserved" ? " Ancient garante mod de nível 40+." : ""}`, p: 1 },
-    { title: "Revelar no Well of Souls", detail: `Escolha “${a.best.text}” entre 3 opções. Com Omen of Abyssal Echoes você ganha uma segunda rodada de 3 opções (${pctTxt(1 - (1 - p) ** 2)}).`, p },
+    { title: "Revelar no Well of Souls", detail: `Escolha “${a.best.text}” entre 3 opções. Com Omen of Abyssal Echoes você ganha uma segunda rodada de 3 opções.`, p },
   ];
 }
-
-const pctTxt = (p) => `${(p * 100).toFixed(1)}%`;
 
 const fossilMult = (fossils) => (g) =>
   fossils.reduce((f, fo) => g.tags.reduce((x, t) => x * ((fo.pos[t] ?? fo.neg[t] ?? 100) / 100), f), 1);
@@ -230,7 +228,7 @@ function poe2(data, base, ilvl, groups, targets) {
     present.push(sideWant[0]);
     left = left.filter((t) => t !== sideWant[0]);
   }
-  if (steps.some((x) => x.p < 1)) {
+  if (steps.some((x) => x.p < 1 || x.title.includes("Exalted"))) {
     steps.push({ title: "Se errar", detail: "Omen of Whittling + Chaos Orb troca o mod de menor nível do item. Sem omen, o Chaos Orb troca um mod aleatório e pode tirar um bom.", p: null });
   }
   const route = [magic.length ? "Transmutação → Essência/Regal" : "Alquimia", abyss && "Abyss", steps.some((x) => x.title.includes("Exalted")) && "Exaltadas"];
@@ -246,7 +244,14 @@ export function recipe(game, data, base, ilvl, targets) {
   if (pre > 3 || sel.length - pre > 3) return { error: `Um item raro tem no máximo 3 prefixos e 3 sufixos (você marcou ${pre} e ${sel.length - pre}).` };
   if (sel.filter((g) => g.des).length > 1) return { error: "O item só aceita 1 mod de Abyss (dessacralizado)." };
   const t = sel.map((g) => g.type);
-  return { options: game === "poe1" ? poe1(data, base, ilvl, groups, t) : poe2(data, base, ilvl, groups, t) };
+  if (game === "poe1") return { options: poe1(data, base, ilvl, groups, t) };
+  // Os dados do PoE 2 não trazem os pesos reais (vêm todos 1): os passos valem, as chances não.
+  const options = poe2(data, base, ilvl, groups, t);
+  for (const o of options) {
+    o.p = null;
+    for (const s of o.steps) s.p = null;
+  }
+  return { options, noOdds: true };
 }
 
 /** Marca os grupos que combinam com o atalho, no máximo 3 prefixos e 3 sufixos. */
