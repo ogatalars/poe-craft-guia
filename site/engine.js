@@ -143,6 +143,7 @@ function poe1(data, base, ilvl, groups, targets) {
 
   if (bench) {
     const b = data.bench[bench];
+    for (const o of options) o.crafted = bench;
     for (const o of options) o.steps.push({ title: "Bancada de craft (Crafting Bench)", detail: `Craftar “${b.text}”. Precisa de um espaço livre de ${byType.get(bench).gen === "prefix" ? "prefixo" : "sufixo"}.`, p: 1 });
   }
   return options.sort((a, b) => b.p - a.p);

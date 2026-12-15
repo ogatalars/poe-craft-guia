@@ -64,14 +64,25 @@ function renderRecipe() {
   const sel = st.groups.filter((g) => st.targets.has(g.type));
   const pre = sel.filter((g) => g.gen === "prefix").length;
   $("count").textContent = `Prefixos ${pre}/3 · Sufixos ${sel.length - pre}/3`;
-  $("recipe").hidden = !sel.length;
+  $("recipe").hidden = $("final").hidden = !sel.length;
   if (!sel.length) return;
   const r = recipe(st.game, st.data, st.base, st.ilvl, [...st.targets]);
+  renderPreview(sel, r.error ? null : r.options[0].crafted);
   $("out").innerHTML = r.error ? `<p class="err">${esc(r.error)}</p>` : r.options.map((o, i) => `
     <div class="opt ${i === 0 ? "best" : ""}">
       <h3>${i === 0 ? "Recomendado: " : "Alternativa: "}${esc(o.name)}<span class="p">${pct(o.p)} por tentativa · ${tries(o.p)}</span></h3>
       <ol>${o.steps.map((s) => `<li><b>${esc(s.title)}</b>${s.p != null && s.p < 1 ? ` <small>(${pct(s.p)})</small>` : ""}<span>${esc(s.detail)}</span></li>`).join("")}</ol>
     </div>`).join("");
+}
+
+function renderPreview(sel, crafted) {
+  const text = (g) => (g.type === crafted ? st.data.bench[g.type].text : g.best.text);
+  const line = (g) => `<li class="${g.type === crafted ? "crafted" : ""}">${esc(text(g)).replace(/\n/g, "<br>")}${g.type === crafted ? " <small>(craftado)</small>" : ""}</li>`;
+  const byGen = (gen) => sel.filter((g) => g.gen === gen).map(line).join("");
+  $("preview").innerHTML = `
+    <div class="tt-head"><span>${esc(st.base.name_pt ?? st.base.name)}</span><small>${esc(st.base.cls)}</small></div>
+    <p class="tt-meta">Item level: <b>${st.ilvl}</b></p>
+    <ul class="tt-mods">${byGen("prefix")}${byGen("suffix")}</ul>`;
 }
 
 document.querySelector("nav").onclick = (e) => e.target.dataset.game && setGame(e.target.dataset.game);
