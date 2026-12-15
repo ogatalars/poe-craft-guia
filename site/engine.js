@@ -183,6 +183,16 @@ function poe1(data, base, ilvl, groups, targets) {
   return options.sort((a, b) => b.p - a.p);
 }
 
+// Nível mínimo do mod que cada versão garante (poe2db.tw). Só dá para usar com item level >= esse mínimo.
+const ORB_TIERS = { trans: [["Perfect", 70], ["Greater", 44]], add: [["Perfect", 50], ["Greater", 35]] };
+
+/** Maior versão do orbe (Perfect/Greater/normal) que não corta o melhor tier dos mods que você quer. */
+export function orbTier(kind, ilvl, wanted) {
+  const cap = Math.min(ilvl, ...wanted.map((g) => g.best.lvl));
+  const [tier, lvl] = ORB_TIERS[kind].find(([, l]) => l <= cap) ?? [];
+  return tier ? { prefix: `${tier} `, note: ` Use a versão ${tier}: ela só rola mods de nível ${lvl}+, cortando os tiers baixos.` } : { prefix: "", note: "" };
+}
+
 function poe2(data, base, ilvl, groups, targets) {
   const byType = new Map(groups.map((g) => [g.type, g]));
   const abyss = targets.map((t) => byType.get(t)).find((g) => g.des);
@@ -193,9 +203,10 @@ function poe2(data, base, ilvl, groups, targets) {
   if (!magic.length) {
     steps.push({ title: "Orb of Alchemy", detail: "Deixa a base rara. Os mods que vierem não importam.", p: 1 });
   } else {
+    const o = orbTier("trans", ilvl, magic.map((t) => byType.get(t)));
     steps.push({
-      title: "Orb of Transmutation + Orb of Augmentation",
-      detail: `Item mágico com 1 prefixo e 1 sufixo. Quer ${names(groups, magic)}; se não vier, recomece em outra base normal.`,
+      title: `${o.prefix}Orb of Transmutation + ${o.prefix}Orb of Augmentation`,
+      detail: `Item mágico com 1 prefixo e 1 sufixo. Quer ${names(groups, magic)}; se não vier, recomece em outra base normal.${o.note}`,
       p: simulate(groups, { targets: magic, count: [[2, 1]], maxPre: 1, maxSuf: 1 }),
     });
     const left = rarest.filter((t) => !present.includes(t));
@@ -205,7 +216,8 @@ function poe2(data, base, ilvl, groups, targets) {
       steps.push({ title: ess.name, detail: `Deixa o item raro e garante ${names(groups, [t])}. Use a maior versão (Lesser → Perfect) que tiver.`, p: 1 });
       present.push(t);
     } else {
-      steps.push({ title: "Regal Orb", detail: left.length ? `Deixa o item raro e adiciona 1 mod. Chance de vir um que você quer: ${names(groups, left)}.` : "Deixa o item raro e adiciona 1 mod aleatório.", p: left.length ? addChance(groups, present, left) : 1 });
+      const o = orbTier("add", ilvl, left.map((t) => byType.get(t)));
+      steps.push({ title: `${o.prefix}Regal Orb`, detail: (left.length ? `Deixa o item raro e adiciona 1 mod. Chance de vir um que você quer: ${names(groups, left)}.` : "Deixa o item raro e adiciona 1 mod aleatório.") + (left.length ? o.note : ""), p: left.length ? addChance(groups, present, left) : 1 });
     }
   }
   if (abyss) {
@@ -220,16 +232,17 @@ function poe2(data, base, ilvl, groups, targets) {
     const plain = addChance(groups, present, left);
     const omen = addChance(groups, present, sideWant, gen);
     const useOmen = omen > plain;
+    const o = orbTier("add", ilvl, (useOmen ? sideWant : left).map((t) => byType.get(t)));
     steps.push({
-      title: useOmen ? `Omen of ${gen === "prefix" ? "Sinistral" : "Dextral"} Exaltation + Exalted Orb` : "Exalted Orb",
-      detail: `Adiciona 1 ${useOmen ? (gen === "prefix" ? "prefixo" : "sufixo") : "mod"}. Quer: ${names(groups, useOmen ? sideWant : left)}.`,
+      title: `${useOmen ? `Omen of ${gen === "prefix" ? "Sinistral" : "Dextral"} Exaltation + ` : ""}${o.prefix}Exalted Orb`,
+      detail: `Adiciona 1 ${useOmen ? (gen === "prefix" ? "prefixo" : "sufixo") : "mod"}. Quer: ${names(groups, useOmen ? sideWant : left)}.${o.note}`,
       p: useOmen ? omen : plain,
     });
     present.push(sideWant[0]);
     left = left.filter((t) => t !== sideWant[0]);
   }
   if (steps.some((x) => x.p < 1 || x.title.includes("Exalted"))) {
-    steps.push({ title: "Se errar", detail: "Omen of Whittling + Chaos Orb troca o mod de menor nível do item. Sem omen, o Chaos Orb troca um mod aleatório e pode tirar um bom.", p: null });
+    steps.push({ title: "Se errar", detail: "Omen of Whittling + Chaos Orb troca o mod de menor nível do item. Sem omen, o Chaos Orb troca um mod aleatório e pode tirar um bom. Greater/Perfect Chaos Orb (mod novo de nível 35+/50+) evitam que o mod novo venha fraco.", p: null });
   }
   const route = [magic.length ? "Transmutação → Essência/Regal" : "Alquimia", abyss && "Abyss", steps.some((x) => x.title.includes("Exalted")) && "Exaltadas"];
   return [{ name: route.filter(Boolean).join(" → "), p: steps.reduce((s, x) => s * (x.p ?? 1), 1), steps }];

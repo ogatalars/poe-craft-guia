@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { modsForBase, recipe, presetTargets, simulate, addChance, norm } from "../site/engine.js";
+import { modsForBase, recipe, presetTargets, simulate, addChance, norm, orbTier } from "../site/engine.js";
 
 const load = (g) => JSON.parse(readFileSync(new URL(`../site/data/${g}/data.json`, import.meta.url)));
 const p1 = load("poe1"), p2 = load("poe2");
@@ -103,4 +103,15 @@ test("PoE 2 não mostra chance (os pesos dos dados são todos 1)", () => {
 
 test("bases trazem o implícito (Amber Amulet dá Strength nos dois jogos)", () => {
   for (const d of [p1, p2]) assert.match(base(d, "Amber Amulet").implicits.join(), /Strength/);
+});
+
+test("PoE 2 escolhe Greater/Perfect pelo item level e pelo tier do mod", () => {
+  const g = (lvl) => ({ best: { lvl } });
+  assert.equal(orbTier("trans", 82, [g(75)]).prefix, "Perfect ");
+  assert.equal(orbTier("trans", 82, [g(60)]).prefix, "Greater ");
+  assert.equal(orbTier("trans", 40, [g(75)]).prefix, ""); // item level 40 não aceita Greater (44)
+  assert.equal(orbTier("add", 82, [g(75), g(20)]).prefix, ""); // Greater (35+) cortaria o mod de nível 20
+  const titles = recipe("poe2", p2, ring2(), 82, ["FireResistance", "ColdResistance", "LightningResistance"]).options[0].steps.map((s) => s.title).join();
+  assert.match(titles, /Perfect Orb of Transmutation/);
+  assert.match(titles, /Perfect (Regal|Exalted) Orb/);
 });
